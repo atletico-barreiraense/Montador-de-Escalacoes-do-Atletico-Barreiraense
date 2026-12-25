@@ -257,12 +257,22 @@ S.bench=Array.from({length:7},(_,i)=>blank(i+12));
 S.pos=layout(S.f);
 function valid(d){return d&&d.pl&&d.bench&&d.pos&&d.n>=2&&d.n<=11&&d.pl.length==d.n&&d.pos.length==d.n&&typeof d.f=="string"&&d.f.split("-").reduce((a,b)=>a+(+b||0),0)==d.n-1;}
 const pick=d=>({team:d.team,color:d.color,mode:d.mode,n:d.n,f:d.f,pl:d.pl,bench:d.bench,pos:d.pos,kit:d.kit,field:d.field,crest:d.crest});
-function apply(d){
-  Object.assign(S,pick(d),{sel:-1,arm:-1});
-  S.kit=Object.assign({...DEFKIT},d.kit||{});if(!PATS[S.kit.p])S.kit.p="liso";
-  if(!FIELDS[S.field])S.field=S.mode=="Futsal"?"quadra":"campo";
-  if(typeof S.crest!="string"||!S.crest.startsWith("data:image/"))S.crest="";
+/* O link compartilhado e o que está salvo podem ter sido adulterados: cada campo é conferido antes de ir para a tela. */
+const own=(o,k)=>typeof k=="string"&&Object.prototype.hasOwnProperty.call(o,k);
+const txt=(v,max,d="")=>typeof v=="string"||typeof v=="number"?String(v).slice(0,max):d;
+const cor=(v,d)=>typeof v=="string"&&/^#[0-9a-f]{6}$/i.test(v)?v:d;
+const pct=(v,a,b)=>Number.isFinite(+v)?Math.min(b,Math.max(a,+v)):50;
+const jog=p=>({n:txt(p&&p.n,2),name:txt(p&&p.name,22)});
+function clean(d){
+  const k=d.kit||{},mode=txt(d.mode,30,"Outro")||"Outro",arr=v=>Array.isArray(v)?v:[];
+  return {team:txt(d.team,60,"Meu time"),color:cor(d.color,"#c8102e"),mode,n:Math.round(+d.n),f:/^\d+(-\d+)*$/.test(d.f)?d.f:"",
+    pl:arr(d.pl).map(jog),bench:arr(d.bench).slice(0,60).map(jog),
+    pos:arr(d.pos).map(p=>[pct(p&&p[0],5,95),pct(p&&p[1],4,96),p&&ROLES.includes(p[2])?p[2]:""]),
+    kit:{p:own(PATS,k.p)?k.p:"liso",c2:cor(k.c2,DEFKIT.c2),gk:cor(k.gk,DEFKIT.gk)},
+    field:own(FIELDS,d.field)?d.field:mode=="Futsal"?"quadra":"campo",
+    crest:typeof d.crest=="string"&&/^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+\/=]+$/i.test(d.crest)?d.crest:""};
 }
+function apply(d){Object.assign(S,clean(d),{sel:-1,arm:-1});}
 try{const d=JSON.parse(localStorage.getItem(KEY)||"null");if(valid(d))apply(d);}catch(e){}
 const enc=()=>encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(pick(S))))));
 try{if(location.hash.startsWith("#e=")){const d=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(location.hash.slice(3))))));if(valid(d))apply(d);}}catch(e){}
